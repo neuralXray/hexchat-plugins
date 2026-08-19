@@ -208,10 +208,7 @@ def banned(word, word_eol, userdata):
     if (key in channels.keys()) and (channel in channels[key]):
         hexchat.command(f'msg CHaN unban {channel}')
 
-    if is_colored_nicks_loaded:
-        return hexchat.EAT_HEXCHAT
-    else:
-        return hexchat.EAT_NONE
+    return hexchat.EAT_NONE
 
 
 def channel_deop(word, word_eol, userdata):
