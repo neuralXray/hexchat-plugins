@@ -94,6 +94,24 @@ def away_back_hook(word, word_eol, userdata):
         return hexchat.EAT_NONE
 
 
+def hexchat_quit(word, word_eol, userdata):
+    # hexchat.prnt('Quit')
+    # hexchat.prnt(', '.join(word))
+    global noticed_nicks
+    nick = hexchat.strip(word[0])
+    connection_id = hexchat.get_prefs('id')
+    noticed_nick_id = (connection_id, nick)
+    away = hexchat.get_info('away')
+
+    if (away is not None) and (noticed_nick_id in noticed_nicks):
+        noticed_nicks.remove(noticed_nick_id)
+
+    if is_colored_nicks_loaded:
+        return hexchat.EAT_HEXCHAT
+    else:
+        return hexchat.EAT_NONE
+
+
 hexchat.hook_print('Channel Msg Hilight', away_hook)
 hexchat.hook_print('Channel Action Hilight', away_hook)
 
@@ -108,6 +126,8 @@ hexchat.hook_print('Message Send', message_send)
 
 hexchat.hook_command('back', back_hook)
 hexchat.hook_command('away', away_back_hook)
+
+hexchat.hook_print('Quit', hexchat_quit)
 
 
 print(__module_name__, 'loaded')
