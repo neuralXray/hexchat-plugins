@@ -92,6 +92,10 @@ def server_text(word, word_eol, userdata):
         channel = search('^#[^ ]+', printout).group()
         context = channel_context(connection_id, channel)
         printout = color + ban_color + printout + reset
+    elif search('^#[^ ]+ :You cannot send messages to this channel whilst a m: ' + \
+               r'\(mute\) extban is set matching you\.$', printout):
+        context = hexchat.get_context()
+        printout = color + ban_color + printout + reset
     else:
         context = server_context(connection_id)
 
