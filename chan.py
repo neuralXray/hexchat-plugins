@@ -19,12 +19,21 @@ from time import time, sleep
 from threading import Thread
 
 
+def save_config():
+    file = open(addonsdir + '/chan.conf', 'w')
+    for s, n in channels.keys():
+        if channels[(s, n)]:
+            file.write(f'{s},{n}\n')
+            file.write(f'{",".join(channels[(s, n)])}\n')
+    file.close()
+
+
 file = open(addonsdir + '/chan.conf')
 lines = file.readlines()
 file.close()
 channels = {}
 for i in range(0, len(lines), 2):
-    channels[tuple(lines[i][:-1].split(','))] = lines[i + 1].split(',')
+    channels[tuple(lines[i][:-1].split(','))] = lines[i + 1][:-1].split(',')
 
 my_idents = {}
 my_ips = {}
@@ -155,6 +164,33 @@ def channel_message(word, word_eol, userdata):
             if search(mask, message, flags=IGNORECASE):
                 objective = hexchat.strip(word[0])
                 hexchat.command(f'kb {objective}')
+
+    if is_colored_nicks_loaded:
+        return hexchat.EAT_HEXCHAT
+    else:
+        return hexchat.EAT_NONE
+
+
+def channel_notice(word, word_eol, userdata):
+    # hexchat.prnt('Channel Notice')
+    # hexchat.prnt(', '.join(word))
+    channel = word[1]
+    msg = hexchat.strip(word[2])
+    my_nick = hexchat.get_info('nick').lower()
+    chat = hexchat.get_info('host')
+
+    if search(f'^[^ ]+ pone a {my_nick} con nivel [0-9]+$', msg):
+        if (chat, my_nick) not in channels.keys():
+            channels[(chat, my_nick)] = [channel]
+            save_config()
+        elif channel not in channels[(chat, my_nick)]:
+            channels[(chat, my_nick)].append(channel)
+            save_config()
+    elif search(f'^[^ ]+ quita el nivel de {my_nick}$', msg):
+        if (chat, my_nick) in channels.keys() and \
+           channel in channels[(chat, my_nick)]:
+            channels[(chat, my_nick)].remove(channel)
+            save_config()
 
     if is_colored_nicks_loaded:
         return hexchat.EAT_HEXCHAT
@@ -604,6 +640,7 @@ hexchat.hook_print('Channel Message', channel_message)
 hexchat.hook_print('Channel Msg Hilight', channel_message)
 hexchat.hook_print('Channel Action', channel_message)
 hexchat.hook_print('Channel Action Hilight', channel_message)
+hexchat.hook_print('Channel Notice', channel_notice)
 
 hexchat.hook_command('exempt', exempt_command)
 hexchat.hook_command('unexempt', unexempt_command)
